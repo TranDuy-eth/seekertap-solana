@@ -177,6 +177,8 @@ private fun SeekerTapAppShell(
                                 text = "SeekerTap",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = TextPrimary,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
@@ -188,6 +190,7 @@ private fun SeekerTapAppShell(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SolanaEmerald,
+                                    maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
                             }
@@ -201,16 +204,8 @@ private fun SeekerTapAppShell(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    if (state.walletAddress == null) {
-                        Box(modifier = Modifier.semantics { contentDescription = "btn_connect_wallet" }) {
-                            SeekerConnectButton(
-                                onClick = { viewModel.connect(activity) },
-                                enabled = !state.isConnectingOrSigning,
-                            )
-                        }
-                    } else {
+                    if (state.walletAddress != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = { viewModel.disconnect() },
                             border = BorderStroke(1.dp, SolanaEmerald.copy(alpha = 0.6f)),
@@ -222,8 +217,24 @@ private fun SeekerTapAppShell(
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                             )
                         }
+                    }
+                }
+
+                if (state.walletAddress == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .semantics { contentDescription = "btn_connect_wallet" },
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        SeekerConnectButton(
+                            onClick = { viewModel.connect(activity) },
+                            enabled = !state.isConnectingOrSigning,
+                        )
                     }
                 }
             }
