@@ -1,0 +1,34 @@
+publisher:
+  name: TranDuy-eth
+  website: https://seekertap-solana.vercel.app
+  email: quangduy07122004@gmail.com
+  support_email: quangduy07122004@gmail.com
+app:
+  name: SeekerTap
+  android_package: com.seekertap.solana
+  urls:
+    license_url: https://github.com/TranDuy-eth/seekertap-solana/blob/main/LICENSE
+    copyright_url: https://github.com/TranDuy-eth/seekertap-solana
+    privacy_policy_url: https://seekertap-solana.vercel.app
+    website: https://seekertap-solana.vercel.app
+  media:
+    - purpose: screenshot
+      uri: ../docs/screenshots/screenshot-1-tap-pay.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/screenshot-4-signed-receipt.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/screenshot-5-xray.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/screenshot-6-seeker-hub.png
+release:
+  catalog:
+    en-US:
+      name: SeekerTap — Pocket Solana POS & Token X-Ray
+      short_description: Fiat-to-SPL Tap & Pay terminal, QR Token X-Ray, and push alerts powered by CoinGecko API.
+      long_description: >-
+        SeekerTap is a native Android application built for Solana Seeker devices using Jetpack Compose,
+        Seeker Connect (Mobile Wallet Adapter), and CoinGecko APIs. Accepts bills in USD/VND/EUR/SGD,
+        quotes live SPL conversions with pool liquidity checks, renders Solana Pay QR codes, scans
+        token QR codes for instant mint/freeze safety X-Rays, monitors pools in the background via WorkManager,
+        and displays a home-screen market widget.
+      new_in_version: Initial Hackathon Release v1.0.0 with CoinGecko Proxy & Seeker Connect signing.

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SeekerTap</string>
+    <string name="widget_description">Live SOL &amp; long-tail Solana token mover ticker powered by CoinGecko API</string>
+</resources>

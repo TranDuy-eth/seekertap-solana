@@ -1,0 +1,113 @@
+name: Android Release Build & Emulator MWA E2E
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: "Run Android Emulator MWA + Fake Wallet E2E Demo"
+        required: false
+        default: "true"
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Restore release keystore from GitHub Secret (if configured)
+        env:
+          SEEKERTAP_KEYSTORE_B64: ${{ secrets.SEEKERTAP_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${SEEKERTAP_KEYSTORE_B64}" ]; then
+            mkdir -p keystore
+            printf '%s' "${SEEKERTAP_KEYSTORE_B64}" | base64 --decode > keystore/seekertap-demo.jks
+            echo "Decoded release keystore for APK signing."
+          else
+            echo "SEEKERTAP_KEYSTORE_B64 not set; release build will fall back to debug signing."
+          fi
+
+      - name: Run unit tests and assemble signed release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Copy release APK & verify zero embedded CoinGecko API keys
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/seekertap-v1.0.0.apk
+          ls -lh dist/seekertap-v1.0.0.apk
+          python3 - <<'PY'
+          import zipfile, re, sys
+          with zipfile.ZipFile("dist/seekertap-v1.0.0.apk") as z:
+              for name in z.namelist():
+                  data = z.read(name)
+                  if re.search(rb"CG-[A-Za-z0-9]{16,}", data):
+                      print("SECURITY ERROR: CoinGecko API key literal found in", name)
+                      sys.exit(1)
+          print("Security audit passed: 0 CoinGecko API keys embedded in APK.")
+          PY
+
+      - name: Enable KVM for hardware-accelerated emulator
+        if: ${{ !contains(github.event.head_commit.message, '[skip-emu]') || inputs.run_emulator == 'true' }}
+        run: sudo chmod 666 /dev/kvm || true
+
+      - name: Download official Solana Mobile Fake Wallet APK
+        if: ${{ !contains(github.event.head_commit.message, '[skip-emu]') || inputs.run_emulator == 'true' }}
+        run: |
+          curl -fL "https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/v2.2.1/fakewallet-v1-debug.apk" \
+            -o /tmp/fakewallet-v1-debug.apk
+          ls -lh /tmp/fakewallet-v1-debug.apk
+
+      - name: Boot Android API 34 Emulator & Run Fake Wallet MWA E2E Demo
+        if: ${{ !contains(github.event.head_commit.message, '[skip-emu]') || inputs.run_emulator == 'true' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -nosnapshot -noaudio -no-boot-anim
+          script: |
+            adb wait-for-device
+            adb shell dumpsys battery set ac 1
+            adb shell dumpsys battery set level 100
+            adb shell settings put global low_power 0
+            adb install -r -g /tmp/fakewallet-v1-debug.apk
+            adb install -r -g dist/seekertap-v1.0.0.apk
+            adb shell pm grant com.seekertap.solana android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.seekertap.solana android.permission.CAMERA || true
+            python3 scripts/drive_emulator_demo.py
+
+      - name: Clean temporary keystore file
+        if: always()
+        run: rm -rf keystore/seekertap-demo.jks
+
+      - name: Upload APK, screenshots, raw MWA video & test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seekertap-ci-outputs
+          path: |
+            dist/seekertap-v1.0.0.apk
+            demo-artifacts/**
+            app/build/reports/tests/**
+          if-no-files-found: warn
