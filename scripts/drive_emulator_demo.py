@@ -287,17 +287,20 @@ def main() -> int:
     screencap("07-seeker-hub-wallet.png")
 
     print("[record] Finalizing MP4 recording...")
-    run_adb("shell", "sh", "-c", "kill -2 $(pidof screenrecord) 2>/dev/null || true")
-    for _ in range(15):
+    run_adb("shell", "pkill -INT -f screenrecord || killall -2 screenrecord || true")
+    for _ in range(25):
+        if rec_proc.poll() is not None:
+            break
         pid_res = run_adb("shell", "pidof", "screenrecord")
         if not pid_res.stdout.strip():
             break
         time.sleep(0.8)
-    time.sleep(1.5)
     try:
-        rec_proc.terminate()
+        rec_proc.wait(timeout=10)
     except Exception:
         pass
+    run_adb("shell", "sync")
+    time.sleep(1.0)
 
     raw_mp4 = OUT_DIR / "raw-mwa-demo.mp4"
     run_adb("pull", "/sdcard/raw-mwa-demo.mp4", str(raw_mp4), check=True)
