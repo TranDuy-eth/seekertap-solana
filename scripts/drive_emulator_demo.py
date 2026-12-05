@@ -171,7 +171,7 @@ def main() -> int:
     print("[step 2] Connecting wallet via Seeker Connect -> Fake Wallet MWA...")
     wait_and_tap(
         lambda n: n.attrib.get("content-desc") == "btn_connect_wallet"
-        or "Connect" in n.attrib.get("text", "").replace("\n", ""),
+        or n.attrib.get("text", "").strip() == "Connect with Seeker",
         label="btn_connect_wallet",
         timeout=15.0,
     )
