@@ -10,6 +10,7 @@
 | Resource | Link |
 | :--- | :--- |
 | **Installable Android APK (Signed Release)** | [seekertap-v1.0.0.apk](https://github.com/TranDuy-eth/seekertap-solana/releases/download/v1.0.0/seekertap-v1.0.0.apk) |
+| **Demo Video (1:40 Narrated Emulator MWA Flow)** | [Watch on X (@FPTUmuonnam)](https://x.com/FPTUmuonnam/status/2129233157287452906) · [Download MP4](https://github.com/TranDuy-eth/seekertap-solana/releases/download/v1.0.0/seekertap-demo.mp4) |
 | **60-Second Judge Testing Guide** | [JUDGES.md](JUDGES.md) |
 | **Live CoinGecko Backend Proxy** | [https://seekertap-solana.vercel.app/api/health](https://seekertap-solana.vercel.app/api/health) |
 | **Android Digital Asset Links** | [https://seekertap-solana.vercel.app/.well-known/assetlinks.json](https://seekertap-solana.vercel.app/.well-known/assetlinks.json) |
