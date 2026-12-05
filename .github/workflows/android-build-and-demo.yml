@@ -39,13 +39,7 @@ jobs:
         run: |
           if [ -n "${SEEKERTAP_KEYSTORE_B64}" ]; then
             mkdir -p keystore
-            python3 - <<'PY'
-            import base64, os
-            data = "".join(os.environ["SEEKERTAP_KEYSTORE_B64"].split())
-            with open("keystore/seekertap-demo.jks", "wb") as f:
-                f.write(base64.b64decode(data))
-            print("Decoded release keystore bytes:", len(base64.b64decode(data)))
-            PY
+            python3 -c 'import base64, os; data="".join(os.environ["SEEKERTAP_KEYSTORE_B64"].split()); open("keystore/seekertap-demo.jks","wb").write(base64.b64decode(data)); print("Decoded release keystore.")'
           else
             echo "SEEKERTAP_KEYSTORE_B64 not set; release build will fall back to debug signing."
           fi
@@ -60,16 +54,8 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/seekertap-v1.0.0.apk
           ls -lh dist/seekertap-v1.0.0.apk
-          python3 - <<'PY'
-          import zipfile, re, sys
-          with zipfile.ZipFile("dist/seekertap-v1.0.0.apk") as z:
-              for name in z.namelist():
-                  data = z.read(name)
-                  if re.search(rb"CG-[A-Za-z0-9]{16,}", data):
-                      print("SECURITY ERROR: CoinGecko API key literal found in", name)
-                      sys.exit(1)
-          print("Security audit passed: 0 CoinGecko API keys embedded in APK.")
-          PY
+          python3 -c 'import zipfile, re, sys; z=zipfile.ZipFile("dist/seekertap-v1.0.0.apk"); bad=[n for n in z.namelist() if re.search(rb"CG-[A-Za-z0-9]{16,}", z.read(n))]; sys.exit("SECURITY ERROR: "+str(bad) if bad else 0)'
+          echo "Security audit passed: 0 CoinGecko API keys embedded in APK."
 
       - name: Enable KVM for hardware-accelerated emulator
         if: ${{ !contains(github.event.head_commit.message, '[skip-emu]') || inputs.run_emulator == 'true' }}
