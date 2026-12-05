@@ -83,6 +83,8 @@ jobs:
             adb shell dumpsys battery set ac 1
             adb shell dumpsys battery set level 100
             adb shell settings put global low_power 0
+            adb shell settings put global show_first_crash_dialog 0 || true
+            adb shell settings put secure anr_show_background 0 || true
             adb install -r -g /tmp/fakewallet-v1-debug.apk
             adb install -r -g dist/seekertap-v1.0.0.apk
             adb shell pm grant com.seekertap.solana android.permission.POST_NOTIFICATIONS || true

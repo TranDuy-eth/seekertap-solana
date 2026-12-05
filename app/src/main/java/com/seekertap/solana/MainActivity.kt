@@ -164,7 +164,7 @@ private fun SeekerTapAppShell(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
@@ -193,11 +193,15 @@ private fun SeekerTapAppShell(
                             }
                         }
                         Text(
-                            text = "Solana Mobile POS · Token X-Ray · Push Alerts",
+                            text = "Solana POS · Token X-Ray · Alerts",
                             fontSize = 11.sp,
                             color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     if (state.walletAddress == null) {
                         Box(modifier = Modifier.semantics { contentDescription = "btn_connect_wallet" }) {
@@ -237,16 +241,18 @@ private fun SeekerTapAppShell(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Powered by CoinGecko API · Price & Onchain Data",
+                        text = "Powered by CoinGecko API",
                         fontSize = 11.sp,
                         color = CoinGeckoLime,
                         fontWeight = FontWeight.Medium,
+                        maxLines = 1,
                     )
                     Text(
-                        text = state.posQuote?.source ?: "Solana Devnet",
+                        text = if (state.posQuote?.source?.contains("Pro", ignoreCase = true) == true) "Analyst/Pro API · Devnet" else "Solana Devnet",
                         fontSize = 10.sp,
                         color = TextSecondary,
                         fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
                     )
                 }
 

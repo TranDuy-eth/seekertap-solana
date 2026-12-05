@@ -74,6 +74,9 @@ def wait_for(predicate, timeout: float = 15.0, scroll_if_missing: bool = False) 
     swiped = 0
     while time.time() < deadline:
         root = dump_ui()
+        if dismiss_any_system_dialog(root):
+            time.sleep(0.8)
+            continue
         node = find_node(root, predicate)
         if node is not None:
             return node
@@ -109,10 +112,20 @@ def wait_and_tap(predicate, label: str, timeout: float = 15.0, scroll_if_missing
     tap_node(node, label)
 
 
-def dismiss_any_system_dialog() -> None:
-    root = dump_ui()
+def dismiss_any_system_dialog(root: ET.Element | None = None) -> bool:
     if root is None:
-        return
+        root = dump_ui()
+    if root is None:
+        return False
+    anr_btn = find_node(
+        root,
+        lambda n: n.attrib.get("resource-id") in ("android:id/aerr_close", "android:id/aerr_wait")
+        or (n.attrib.get("package") == "android" and n.attrib.get("text") in ("Close app", "OK")),
+    )
+    if anr_btn is not None:
+        tap_node(anr_btn, "Dismiss system/ANR dialog")
+        time.sleep(1.0)
+        return True
     btn = find_node(
         root,
         lambda n: n.attrib.get("package", "") in ("com.google.android.permissioncontroller", "com.android.permissioncontroller")
@@ -121,6 +134,8 @@ def dismiss_any_system_dialog() -> None:
     if btn is not None:
         tap_node(btn, "Permission Allow")
         time.sleep(1.0)
+        return True
+    return False
 
 
 def main() -> int:
@@ -130,7 +145,9 @@ def main() -> int:
     run_adb("shell", "am", "start", "-W", "-n", "com.seekertap.solana/.MainActivity", check=True)
 
     time.sleep(2.5)
-    dismiss_any_system_dialog()
+    for _ in range(3):
+        if not dismiss_any_system_dialog():
+            break
 
     print("[step 1] Waiting for live CoinGecko quote to settle...")
     quote_node = wait_for(
@@ -139,7 +156,8 @@ def main() -> int:
     )
     if quote_node is None:
         print("[warn] Quote node text did not appear within 25s; continuing anyway.")
-    time.sleep(2.5)
+    dismiss_any_system_dialog()
+    time.sleep(2.0)
 
     print("[record] Starting emulator screenrecord...")
     rec_proc = subprocess.Popen(
@@ -153,8 +171,7 @@ def main() -> int:
     print("[step 2] Connecting wallet via Seeker Connect -> Fake Wallet MWA...")
     wait_and_tap(
         lambda n: n.attrib.get("content-desc") == "btn_connect_wallet"
-        or "Connect" in n.attrib.get("text", "")
-        or "Seeker" in n.attrib.get("text", "") and "Connect" in n.attrib.get("content-desc", ""),
+        or "Connect" in n.attrib.get("text", "").replace("\n", ""),
         label="btn_connect_wallet",
         timeout=15.0,
     )
