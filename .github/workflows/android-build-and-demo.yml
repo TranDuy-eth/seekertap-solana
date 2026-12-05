@@ -39,8 +39,13 @@ jobs:
         run: |
           if [ -n "${SEEKERTAP_KEYSTORE_B64}" ]; then
             mkdir -p keystore
-            printf '%s' "${SEEKERTAP_KEYSTORE_B64}" | base64 --decode > keystore/seekertap-demo.jks
-            echo "Decoded release keystore for APK signing."
+            python3 - <<'PY'
+            import base64, os
+            data = "".join(os.environ["SEEKERTAP_KEYSTORE_B64"].split())
+            with open("keystore/seekertap-demo.jks", "wb") as f:
+                f.write(base64.b64decode(data))
+            print("Decoded release keystore bytes:", len(base64.b64decode(data)))
+            PY
           else
             echo "SEEKERTAP_KEYSTORE_B64 not set; release build will fall back to debug signing."
           fi
